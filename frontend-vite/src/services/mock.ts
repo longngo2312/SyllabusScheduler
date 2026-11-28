@@ -1,17 +1,11 @@
 // In-browser stand-in for the backend contract in Plan.md, persisted to localStorage.
-// ponytail: one shared dataset for every mock user, plaintext passwords; dev/demo only.
-// Reset with localStorage.removeItem("mockdb"). Demo login: demo / password.
+// Auth is not mocked: login/signup/me always hit the real backend (see LIVE in api.ts).
+// ponytail: one shared dataset for every user in this browser; dev/demo only.
+// Reset with localStorage.removeItem("mockdb").
 import type { Course, Deadline, Source, Syllabus, SyllabusDraft } from "@/@types/models";
 import { ApiError } from "./api";
 
-interface MockUser {
-  id: string;
-  username: string;
-  email: string;
-  password: string;
-}
 interface DB {
-  users: MockUser[];
   courses: Course[];
   syllabi: Syllabus[];
 }
@@ -75,7 +69,6 @@ function seed(): DB {
       completed: dueDate < "2026-11-20",
     });
   return {
-    users: [{ id: "demo", username: "demo", email: "demo@school.edu", password: "password" }],
     courses: [A, B, M, E],
     syllabi: [],
   };
@@ -119,33 +112,15 @@ export async function mockApi(path: string, init: RequestInit = {}): Promise<unk
   const deadline = () =>
     find(db.courses.flatMap((c) => c.deadlines).find((d) => d.id === rid), "Deadline");
   const syllabus = () => find(db.syllabi.find((s) => s.id === rid), "Syllabus");
-  const auth = (u: MockUser) => ({
-    token: u.id,
-    user: { id: u.id, username: u.username, email: u.email },
-  });
 
   let result: unknown;
   switch (route) {
-    case "POST /login": {
-      const u = db.users.find((u) => u.username === body.username && u.password === body.password);
-      if (!u) throw new ApiError(401, "Invalid username or password");
-      result = auth(u);
-      break;
-    }
-    case "POST /signup": {
-      if (db.users.some((u) => u.username === body.username || u.email === body.email))
-        throw new ApiError(409, "Username or email is already taken");
-      const u = { id: id(), ...body };
-      db.users.push(u);
-      result = auth(u);
-      break;
-    }
     case "GET /courses":
       result = { courses: db.courses };
       break;
     case "POST /courses": {
       if (db.courses.some((c) => c.code === body.code))
-        throw new ApiError(409, `${body.code} already exists`);
+        throw new ApiError(409, `${body.code} already exists.`);
       const c: Course = {
         id: id(), ...body, color: PALETTE[db.courses.length % PALETTE.length],
         deadlines: [], gradingWeights: [],

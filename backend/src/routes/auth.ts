@@ -17,6 +17,11 @@ function toPublicUser(user: UserRecord) {
   };
 }
 
+/** Usernames are unique case-insensitively: "Jack" and "jack" are the same account. */
+function sameUsername(a: string, b: string) {
+  return a.toLowerCase() === b.toLowerCase();
+}
+
 function signToken(userId: string) {
   return jwt.sign({ userId }, JWT_SECRET, { expiresIn: "7d" });
 }
@@ -29,16 +34,20 @@ router.post("/signup", async (req, res) => {
   }
 
   const normalizedEmail = String(email).trim().toLowerCase();
-  const exists = users.some((u) => u.email === normalizedEmail);
-  if (exists) {
-    res.status(409).json({ message: "Email is already registered" });
+  const trimmedUsername = String(username).trim();
+  if (users.some((u) => sameUsername(u.username, trimmedUsername))) {
+    res.status(409).json({ message: "That username is already taken." });
+    return;
+  }
+  if (users.some((u) => u.email === normalizedEmail)) {
+    res.status(409).json({ message: "An account with that email already exists." });
     return;
   }
 
   const passwordHash = await bcrypt.hash(String(password), 10);
   const user: UserRecord = {
     id: String(users.length + 1),
-    username: String(username).trim(),
+    username: trimmedUsername,
     email: normalizedEmail,
     passwordHash,
   };
@@ -49,22 +58,16 @@ router.post("/signup", async (req, res) => {
 });
 
 router.post("/login", async (req, res) => {
-  const { email, password } = req.body ?? {};
-  if (!email || !password) {
-    res.status(400).json({ message: "email and password are required" });
+  const { username, password } = req.body ?? {};
+  if (!username || !password) {
+    res.status(400).json({ message: "username and password are required" });
     return;
   }
 
-  const normalizedEmail = String(email).trim().toLowerCase();
-  const user = users.find((u) => u.email === normalizedEmail);
-  if (!user?.passwordHash) {
-    res.status(401).json({ message: "Invalid email or password" });
-    return;
-  }
-
-  const valid = await bcrypt.compare(String(password), user.passwordHash);
-  if (!valid) {
-    res.status(401).json({ message: "Invalid email or password" });
+  const user = users.find((u) => sameUsername(u.username, String(username).trim()));
+  // Same message for unknown user and wrong password, so usernames can't be probed.
+  if (!user?.passwordHash || !(await bcrypt.compare(String(password), user.passwordHash))) {
+    res.status(401).json({ message: "Invalid username or password." });
     return;
   }
 

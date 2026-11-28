@@ -1,6 +1,8 @@
 import { useLogout } from "@/hooks/auth/useLogout";
+import { getMe } from "@/services/api";
 import { useAuth } from "@/store/authStore";
 import { useData } from "@/store/dataStore";
+import { toast } from "@/store/toastStore";
 import { useEffect } from "react";
 import { Link, Navigate, NavLink, Outlet } from "react-router";
 
@@ -12,13 +14,24 @@ const NAV = [
 ] as const;
 
 export default function MainLayout() {
-  const { token, user } = useAuth();
-  const { courses, error, load, clearError } = useData();
+  const { token, user, setAuth } = useAuth();
+  const { courses, load } = useData();
   const logout = useLogout();
 
   useEffect(() => {
-    if (token) load();
-  }, [token, load]);
+    if (!token) return;
+    load();
+    // Confirm the stored session still maps to a user (the dev backend forgets users on restart).
+    // 401 is handled inside api(); a network error keeps the session so offline refreshes don't log out.
+    getMe()
+      .then((u) => setAuth(u, token))
+      .catch((e) => {
+        if (e.status === 404) {
+          useAuth.getState().logout();
+          toast.error("Session expired", "Your account wasn’t found. Please sign in again.");
+        }
+      });
+  }, [token, load, setAuth]);
 
   // Guard: also fires mid-session when the API answers 401 and clears the token.
   if (!token) return <Navigate to="/login" replace />;
@@ -74,17 +87,6 @@ export default function MainLayout() {
         </div>
       </aside>
       <Outlet />
-      {error && (
-        <div
-          role="alert"
-          className="fixed right-5 bottom-5 flex max-w-sm items-start gap-3 border border-destructive/40 bg-background px-4 py-3 text-sm text-destructive shadow-md"
-        >
-          <span className="flex-1">{error}</span>
-          <button type="button" aria-label="Dismiss" onClick={clearError}>
-            ×
-          </button>
-        </div>
-      )}
     </div>
   );
 }

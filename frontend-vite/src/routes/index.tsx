@@ -1,3 +1,4 @@
+import RouteError from "@/components/RouteError";
 import ForgetPasswordForm from "@/components/auth/ForgetPasswordForm";
 import LoginForm from "@/components/auth/LoginForm";
 import RegisterForm from "@/components/auth/RegisterForm";
@@ -13,6 +14,7 @@ export const router = createBrowserRouter([
   {
     path: "/",
     Component: Auth,
+    ErrorBoundary: RouteError,
     children: [
       {
         index: true,
@@ -35,6 +37,7 @@ export const router = createBrowserRouter([
   {
     path: "/dashboard",
     Component: MainLayout,
+    ErrorBoundary: RouteError,
     children: [
       { index: true, Component: Dashboard },
       { path: "courses", Component: Courses },
@@ -42,4 +45,6 @@ export const router = createBrowserRouter([
       { path: "busy-week", Component: BusyWeek },
     ],
   },
+  // Unknown URLs: RouteError renders its 404 state.
+  { path: "*", Component: RouteError },
 ]);

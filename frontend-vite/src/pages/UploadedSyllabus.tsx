@@ -2,9 +2,11 @@ import type { Syllabus, SyllabusDraft } from "@/@types/models";
 import Corners from "@/components/ui/Corners";
 import { Button } from "@/components/ui/button";
 import { CategoryOptions, FIELD, SELECT } from "@/components/ui/fields";
+import { Alert } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { confirmSyllabus, errMsg, saveDraft, uploadSyllabus } from "@/services/api";
-import { useData } from "@/store/dataStore";
+import { reportError, useData } from "@/store/dataStore";
+import { toast } from "@/store/toastStore";
 import { FileUp, LoaderCircle } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
@@ -19,7 +21,7 @@ export default function UploadedSyllabus() {
   const [syllabus, setSyllabus] = useState<Syllabus | null>(null);
   const [draft, setDraft] = useState<SyllabusDraft | null>(null);
   const [busy, setBusy] = useState<"upload" | "save" | "confirm" | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ title: string; message: string } | null>(null);
   const [saved, setSaved] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [filename, setFilename] = useState("");
@@ -28,8 +30,10 @@ export default function UploadedSyllabus() {
 
   const upload = async (file?: File) => {
     if (!file) return;
-    if (file.type !== "application/pdf") return setError("Please choose a PDF file.");
-    if (file.size > MAX_BYTES) return setError("The PDF must be 20 MB or smaller.");
+    if (file.type !== "application/pdf")
+      return setError({ title: "That isn’t a PDF", message: `“${file.name}” can’t be read. Export the syllabus as a PDF and try again.` });
+    if (file.size > MAX_BYTES)
+      return setError({ title: "That file is too large", message: "Syllabus PDFs must be 20 MB or smaller." });
     setError(null);
     setFilename(file.name);
     setBusy("upload");
@@ -37,9 +41,13 @@ export default function UploadedSyllabus() {
       const s = await uploadSyllabus(file);
       setSyllabus(s);
       setDraft(s.status === "failed" ? null : s.draft);
-      if (s.status === "failed") setError(s.error ?? "Claude couldn’t read this syllabus.");
+      if (s.status === "failed")
+        setError({
+          title: "Claude couldn’t read this syllabus",
+          message: `${s.error ?? "The extraction failed."} Try a text-based PDF (not a scan), or add the course by hand on the Courses page.`,
+        });
     } catch (e) {
-      setError(errMsg(e));
+      setError({ title: "Upload failed", message: errMsg(e) });
     } finally {
       setBusy(null);
     }
@@ -67,15 +75,15 @@ export default function UploadedSyllabus() {
   const persist = async (mode: "save" | "confirm") => {
     if (!syllabus || !draft) return;
     setBusy(mode);
-    setError(null);
     try {
       await saveDraft(syllabus.id, draft);
       if (mode === "save") return setSaved(true);
-      await confirmSyllabus(syllabus.id);
+      const course = await confirmSyllabus(syllabus.id);
       await load();
+      toast.success(`${course.code} added`, `${draft.deadlines.length} deadlines are on your calendar.`);
       navigate("/dashboard");
     } catch (e) {
-      setError(errMsg(e));
+      reportError(mode === "save" ? "Couldn’t save the draft" : "Couldn’t confirm the syllabus", e);
     } finally {
       setBusy(null);
     }
@@ -137,11 +145,7 @@ export default function UploadedSyllabus() {
             </span>
             <span className="text-sm text-muted-foreground">PDF, up to 20 MB</span>
           </label>
-          {error && (
-            <p className="text-sm text-destructive" role="alert">
-              {error}
-            </p>
-          )}
+          {error && <Alert title={error.title}>{error.message}</Alert>}
         </div>
       ) : (
         <form className="flex max-w-5xl flex-col gap-8" onSubmit={onConfirm}>
@@ -268,11 +272,6 @@ export default function UploadedSyllabus() {
           </section>
 
           <footer className="sticky bottom-0 flex items-center gap-3 border-t bg-background py-4">
-            {error && (
-              <p className="text-sm text-destructive" role="alert">
-                {error}
-              </p>
-            )}
             {saved && <span className="text-sm text-neutral-700">Draft saved.</span>}
             <Button type="button" variant="ghost" className="ml-auto" onClick={reset} disabled={!!busy}>
               Start over

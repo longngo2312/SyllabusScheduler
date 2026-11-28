@@ -6,9 +6,11 @@ import {
   CardDescription,
   CardHeader,
 } from "@/components/ui/card";
+import { Alert } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLogin } from "@/hooks/auth/useLogin";
+import { LoaderCircle } from "lucide-react";
 import React, { useState } from "react";
 import { Link } from "react-router";
 const LINK = "text-steel-700 hover:text-steel-900 underline-offset-[3px]";
@@ -17,7 +19,8 @@ const FIELD_LABEL = "text-xs font-normal text-foreground/70";
 function LoginForm() {
   const [username, setUsername] = useState<string>("");
   const [password, setPassword] = useState<string>("");
-  const { submit, pending, error } = useLogin();
+  const { submit, pending, error, clearError } = useLogin();
+  const badCredentials = error?.status === 401;
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     submit({ username, password });
@@ -30,7 +33,12 @@ function LoginForm() {
         <CardDescription>Log in to your semester brain</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-[18px]">
-        <form className="flex flex-col gap-[18px]" onSubmit={handleSubmit}>
+        <form className="flex flex-col gap-[18px]" onSubmit={handleSubmit} onChange={clearError}>
+          {error && (
+            <Alert title={badCredentials ? "Couldn’t sign you in" : "Something went wrong"}>
+              {error.message}
+            </Alert>
+          )}
           <div className="flex flex-col gap-[5px]">
             <Label className={FIELD_LABEL} htmlFor="login-username">
               Username
@@ -42,6 +50,7 @@ function LoginForm() {
               name="username"
               placeholder="JohnDoe123"
               autoComplete="username"
+              aria-invalid={badCredentials}
               value={username}
               onChange={(e) => {
                 setUsername(e.target.value);
@@ -65,6 +74,7 @@ function LoginForm() {
               name="password"
               placeholder="••••••"
               autoComplete="current-password"
+              aria-invalid={badCredentials}
               value={password}
               onChange={(e) => {
                 setPassword(e.target.value);
@@ -72,14 +82,15 @@ function LoginForm() {
               required
             />
           </div>
-          {error && (
-            <p className="text-sm text-destructive" role="alert">
-              {error}
-            </p>
-          )}
           <Button className="relative h-[42px] w-full text-base" type="submit" disabled={pending}>
             <Corners />
-            {pending ? "Signing in…" : "Sign In →"}
+            {pending ? (
+              <>
+                <LoaderCircle className="animate-spin" /> Signing in…
+              </>
+            ) : (
+              "Sign In →"
+            )}
           </Button>
         </form>
         <div className="flex items-center gap-2.5 text-[11px] tracking-[0.08em] text-neutral-600 before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">

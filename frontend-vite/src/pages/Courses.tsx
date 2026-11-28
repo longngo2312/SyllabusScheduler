@@ -12,6 +12,7 @@ import {
   updateDeadline,
 } from "@/services/api";
 import { useData } from "@/store/dataStore";
+import { toast } from "@/store/toastStore";
 import type { ComponentProps, FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 
@@ -36,6 +37,7 @@ export default function Courses() {
         title: text(f, "title"),
         term: text(f, "term") || null,
       }),
+      "Couldn’t add the course",
     );
     if (created) {
       form.reset();
@@ -113,7 +115,7 @@ function CourseDetail({ course }: { course: Course }) {
         deadlines: c.deadlines.map((x) => (x.id === d.id ? { ...x, ...b } : x)),
       })),
     }));
-    return run(() => updateDeadline(d.id, b));
+    return run(() => updateDeadline(d.id, b), `Couldn’t update “${d.title}”`);
   };
 
   const save = (e: FormEvent<HTMLFormElement>) => {
@@ -125,13 +127,17 @@ function CourseDetail({ course }: { course: Course }) {
         title: text(f, "title"),
         term: text(f, "term") || null,
       }),
-    );
+      "Couldn’t save course details",
+    ).then((c) => c && toast.success("Course saved", `${c.code} is up to date.`));
   };
 
   const remove = async () => {
     if (!confirm(`Delete ${course.code} and its ${course.deadlines.length} deadlines? This can’t be undone.`))
       return;
-    if (await run(() => deleteCourse(course.id))) setParams({});
+    if (await run(() => deleteCourse(course.id), `Couldn’t delete ${course.code}`)) {
+      setParams({});
+      toast.success(`${course.code} deleted`, "The course and its deadlines were removed.");
+    }
   };
 
   const addRow = async (e: FormEvent<HTMLFormElement>) => {
@@ -146,6 +152,7 @@ function CourseDetail({ course }: { course: Course }) {
         dueTime: text(f, "dueTime") || null,
         weight: numOrNull(text(f, "weight")),
       }),
+      "Couldn’t add the deadline",
     );
     if (ok) form.reset();
   };
@@ -254,7 +261,7 @@ function CourseDetail({ course }: { course: Course }) {
                     variant="ghost"
                     size="icon-sm"
                     aria-label={`Delete ${d.title}`}
-                    onClick={() => run(() => deleteDeadline(d.id))}
+                    onClick={() => run(() => deleteDeadline(d.id), `Couldn’t delete “${d.title}”`)}
                   >
                     ×
                   </Button>

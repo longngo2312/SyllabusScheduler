@@ -1,41 +1,47 @@
 import type { CalendarEvent, Course } from "@/@types/models";
-import { errMsg, getCourses } from "@/services/api";
+import { ApiError, errMsg, getCourses } from "@/services/api";
+import { toast, type Toast } from "@/store/toastStore";
 import { create } from "zustand";
 
 interface DataState {
   courses: Course[];
   loading: boolean;
-  error: string | null;
   load: () => Promise<void>;
-  /** Run a mutation, surface its error, then reload courses. Resolves to fn's result, or undefined on failure. */
-  run: <T>(fn: () => Promise<T>) => Promise<T | undefined>;
-  clearError: () => void;
+  /**
+   * Run a mutation, toast `failTitle` if it throws, then reload courses.
+   * Resolves to fn's result, or undefined on failure.
+   */
+  run: <T>(fn: () => Promise<T>, failTitle?: string) => Promise<T | undefined>;
+}
+
+/** Toast an error, except a 401: api() already logged out and said "Session expired". */
+export function reportError(title: string, e: unknown, action?: Toast["action"]) {
+  if (e instanceof ApiError && e.status === 401) return;
+  toast.error(title, errMsg(e), action);
 }
 
 export const useData = create<DataState>()((set, get) => ({
   courses: [],
   loading: false,
-  error: null,
   load: async () => {
     set({ loading: true });
     try {
       set({ courses: await getCourses() });
     } catch (e) {
-      set({ error: errMsg(e) });
+      reportError("Couldn’t load your courses", e, { label: "Try again", onClick: () => get().load() });
     } finally {
       set({ loading: false });
     }
   },
-  run: async (fn) => {
+  run: async (fn, failTitle = "Couldn’t save your changes") => {
     try {
       return await fn();
     } catch (e) {
-      set({ error: errMsg(e) });
+      reportError(failTitle, e);
     } finally {
       await get().load();
     }
   },
-  clearError: () => set({ error: null }),
 }));
 
 // ponytail: events are derived from GET /courses (which includes deadlines) instead of
