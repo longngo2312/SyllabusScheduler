@@ -1,4 +1,4 @@
-import Corners from "@/components/ui/Corners";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -6,15 +6,14 @@ import {
   CardDescription,
   CardHeader,
 } from "@/components/ui/card";
-import { Alert } from "@/components/ui/alert";
-import { Input } from "@/components/ui/input";
+import { Input, PasswordInput } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLogin } from "@/hooks/auth/useLogin";
 import { LoaderCircle } from "lucide-react";
 import React, { useState } from "react";
 import { Link } from "react-router";
-const LINK = "text-steel-700 hover:text-steel-900 underline-offset-[3px]";
-const FIELD_LABEL = "text-xs font-normal text-foreground/70";
+const LINK = "text-ignition transition-colors hover:text-signal-blue-fg underline-offset-[3px]";
+const FIELD_LABEL = "text-[13px] font-semibold text-ink";
 
 function LoginForm() {
   const [username, setUsername] = useState<string>("");
@@ -26,25 +25,32 @@ function LoginForm() {
     submit({ username, password });
   };
   return (
-    <Card className="relative w-full max-w-[400px] gap-[18px] overflow-visible border py-7 shadow-md ring-0 [--card-spacing:--spacing(5)] sm:py-9 sm:[--card-spacing:--spacing(8)]">
-      <Corners />
+    <Card className="w-full max-w-[420px] gap-6 py-8 [--card-spacing:--spacing(6)] sm:py-10 sm:[--card-spacing:--spacing(9)]">
       <CardHeader>
-        <h2 className="text-[34px]">Welcome Back</h2>
-        <CardDescription>Log in to your semester brain</CardDescription>
+        <h1 className="text-[30px]">Welcome back</h1>
+        <CardDescription className="text-[15px] text-ink-2">Sign in to see every deadline in one place.</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-[18px]">
-        <form className="flex flex-col gap-[18px]" onSubmit={handleSubmit} onChange={clearError}>
+      <CardContent className="flex flex-col gap-5">
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={handleSubmit}
+          onChange={clearError}
+        >
           {error && (
-            <Alert title={badCredentials ? "Couldn’t sign you in" : "Something went wrong"}>
+            <Alert
+              title={
+                badCredentials ? "Couldn’t sign you in" : "Something went wrong"
+              }
+            >
               {error.message}
             </Alert>
           )}
-          <div className="flex flex-col gap-[5px]">
+          <div className="flex flex-col gap-1.5">
             <Label className={FIELD_LABEL} htmlFor="login-username">
               Username
             </Label>
             <Input
-              className="h-9 bg-secondary"
+              className="h-11 text-[15px]"
               id="login-username"
               type="text"
               name="username"
@@ -58,7 +64,7 @@ function LoginForm() {
               required
             />
           </div>
-          <div className="flex flex-col gap-[5px]">
+          <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
               <Label className={FIELD_LABEL} htmlFor="login-password">
                 Password
@@ -67,10 +73,9 @@ function LoginForm() {
                 Forgot password?
               </Link>
             </div>
-            <Input
-              className="h-9 bg-secondary"
+            <PasswordInput
+              className="h-11 text-[15px]"
               id="login-password"
-              type="password"
               name="password"
               placeholder="••••••"
               autoComplete="current-password"
@@ -82,32 +87,36 @@ function LoginForm() {
               required
             />
           </div>
-          <Button className="relative h-[42px] w-full text-base" type="submit" disabled={pending}>
-            <Corners />
+          <Button
+            size="lg"
+            className="mt-1 w-full"
+            type="submit"
+            disabled={pending}
+          >
             {pending ? (
               <>
                 <LoaderCircle className="animate-spin" /> Signing in…
               </>
             ) : (
-              "Sign In →"
+              "Sign in"
             )}
           </Button>
         </form>
-        <div className="flex items-center gap-2.5 text-[11px] tracking-[0.08em] text-neutral-600 before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
-          OR CONTINUE WITH
+        <div className="flex items-center gap-3 text-[12px] text-ink-2 before:h-px before:flex-1 before:bg-separator after:h-px after:flex-1 after:bg-separator">
+          or continue with
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Button className="h-[38px]" variant="outline" type="button">
+          <Button className="h-10" variant="outline" type="button">
             GitHub
           </Button>
-          <Button className="h-[38px]" variant="outline" type="button">
+          <Button className="h-10" variant="outline" type="button">
             Google
           </Button>
         </div>
-        <div className="text-center text-sm text-muted-foreground">
+        <div className="text-center text-[14px] text-ink-2">
           Don’t have an account?{" "}
-          <Link className={`${LINK} font-medium underline`} to="/signup">
-            Sign Up
+          <Link className={`${LINK} font-semibold`} to="/signup">
+            Create one
           </Link>
         </div>
       </CardContent>

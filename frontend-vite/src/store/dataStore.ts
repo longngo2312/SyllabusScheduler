@@ -1,5 +1,5 @@
-import type { CalendarEvent, Course } from "@/@types/models";
-import { ApiError, errMsg, getCourses } from "@/services/api";
+import type { CalendarEvent, Course, Deadline } from "@/@types/models";
+import { ApiError, errMsg, getCourses, updateDeadline } from "@/services/api";
 import { toast, type Toast } from "@/store/toastStore";
 import { create } from "zustand";
 
@@ -12,6 +12,8 @@ interface DataState {
    * Resolves to fn's result, or undefined on failure.
    */
   run: <T>(fn: () => Promise<T>, failTitle?: string) => Promise<T | undefined>;
+  /** Optimistic: shows the change at once; the reload after run() reverts it if the request failed. */
+  patchDeadline: (id: string, title: string, b: Partial<Deadline>) => Promise<unknown>;
 }
 
 /** Toast an error, except a 401: api() already logged out and said "Session expired". */
@@ -41,6 +43,15 @@ export const useData = create<DataState>()((set, get) => ({
     } finally {
       await get().load();
     }
+  },
+  patchDeadline: (id, title, b) => {
+    set((s) => ({
+      courses: s.courses.map((c) => ({
+        ...c,
+        deadlines: c.deadlines.map((x) => (x.id === id ? { ...x, ...b } : x)),
+      })),
+    }));
+    return get().run(() => updateDeadline(id, b), `Couldn’t update “${title}”`);
   },
 }));
 

@@ -1,4 +1,3 @@
-import Corners from "@/components/ui/Corners";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -6,20 +5,20 @@ import {
   CardDescription,
   CardHeader,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Input, PasswordInput } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import React, { useState } from "react";
 import { Link } from "react-router";
-const LINK = "text-steel-700 hover:text-steel-900 underline-offset-[3px]";
-const FIELD_LABEL = "text-xs font-normal text-foreground/70";
+const LINK = "text-ignition transition-colors hover:text-signal-blue-fg underline-offset-[3px]";
+const FIELD_LABEL = "text-[13px] font-semibold text-ink";
 
 type Step = "email" | "code" | "reset" | "done";
 
 const COPY: Record<Step, [string, string]> = {
-  email: ["Forgot Password", "We’ll email you a 6-digit code"],
-  code: ["Check Your Email", "Enter the code we just sent"],
-  reset: ["New Password", "Choose a new password for your account"],
-  done: ["Password Updated", "You can now log in with your new password"],
+  email: ["Forgot password", "We’ll email you a 6-digit code"],
+  code: ["Check your email", "Enter the code we just sent"],
+  reset: ["New password", "Choose a new password for your account"],
+  done: ["Password updated", "You can now log in with your new password"],
 };
 
 function ForgetPasswordForm() {
@@ -42,37 +41,35 @@ function ForgetPasswordForm() {
   const [title, description] = COPY[step];
 
   return (
-    <Card className="relative w-full max-w-[400px] gap-[18px] overflow-visible border py-7 shadow-md ring-0 [--card-spacing:--spacing(5)] sm:py-9 sm:[--card-spacing:--spacing(8)]">
-      <Corners />
+    <Card className="w-full max-w-[420px] gap-6 py-8 [--card-spacing:--spacing(6)] sm:py-10 sm:[--card-spacing:--spacing(9)]">
       <CardHeader>
-        <h2 className="text-[34px]">{title}</h2>
-        <CardDescription>
+        <h1 className="text-[30px]">{title}</h1>
+        <CardDescription className="text-[15px] text-ink-2">
           {description}
           {step === "code" && (
             <>
-              {" "}
+              {""}
               to <span className="font-medium text-foreground">{email}</span>
             </>
           )}
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-[18px]">
+      <CardContent className="flex flex-col gap-5">
         {step === "done" ? (
-          <Button asChild className="relative h-[42px] w-full text-base">
+          <Button asChild size="lg" className="w-full">
             <Link to="/login">
-              <Corners />
-              Back to Sign In →
+              Back to sign in
             </Link>
           </Button>
         ) : (
-          <form className="flex flex-col gap-[18px]" onSubmit={handleSubmit}>
+          <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
             {step === "email" && (
-              <div className="flex flex-col gap-[5px]">
+              <div className="flex flex-col gap-1.5">
                 <Label className={FIELD_LABEL} htmlFor="forgot-email">
                   Email
                 </Label>
                 <Input
-                  className="h-9 bg-secondary"
+                  className="h-11 text-[15px]"
                   id="forgot-email"
                   type="email"
                   name="email"
@@ -87,7 +84,7 @@ function ForgetPasswordForm() {
             )}
 
             {step === "code" && (
-              <div className="flex flex-col gap-[5px]">
+              <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
                   <Label className={FIELD_LABEL} htmlFor="forgot-code">
                     Verification code
@@ -98,7 +95,7 @@ function ForgetPasswordForm() {
                   </button>
                 </div>
                 <Input
-                  className="h-12 bg-secondary text-center font-heading text-2xl tracking-[0.5em]"
+                  className="h-14 text-center font-mono text-2xl tracking-[0.5em]"
                   id="forgot-code"
                   name="code"
                   inputMode="numeric"
@@ -116,14 +113,13 @@ function ForgetPasswordForm() {
 
             {step === "reset" && (
               <>
-                <div className="flex flex-col gap-[5px]">
+                <div className="flex flex-col gap-1.5">
                   <Label className={FIELD_LABEL} htmlFor="forgot-password">
                     New password
                   </Label>
-                  <Input
-                    className="h-9 bg-secondary"
+                  <PasswordInput
+                    className="h-11 text-[15px]"
                     id="forgot-password"
-                    type="password"
                     name="password"
                     placeholder="••••••"
                     autoComplete="new-password"
@@ -134,14 +130,13 @@ function ForgetPasswordForm() {
                     autoFocus
                   />
                 </div>
-                <div className="flex flex-col gap-[5px]">
+                <div className="flex flex-col gap-1.5">
                   <Label className={FIELD_LABEL} htmlFor="forgot-confirm">
                     Confirm password
                   </Label>
-                  <Input
-                    className="h-9 bg-secondary"
+                  <PasswordInput
+                    className="h-11 text-[15px]"
                     id="forgot-confirm"
-                    type="password"
                     name="confirm"
                     placeholder="••••••"
                     autoComplete="new-password"
@@ -153,7 +148,7 @@ function ForgetPasswordForm() {
                   />
                   {mismatch && (
                     <p
-                      className="text-xs text-destructive"
+                      className="text-[13px] text-signal-red-fg"
                       id="forgot-confirm-error"
                     >
                       Passwords don’t match
@@ -163,19 +158,18 @@ function ForgetPasswordForm() {
               </>
             )}
 
-            <Button className="relative h-[42px] w-full text-base" type="submit">
-              <Corners />
-              {step === "email" && "Send Code →"}
-              {step === "code" && "Verify Code →"}
-              {step === "reset" && "Update Password →"}
+            <Button size="lg" className="mt-1 w-full" type="submit">
+              {step === "email" && "Send code"}
+              {step === "code" && "Verify code"}
+              {step === "reset" && "Update password"}
             </Button>
           </form>
         )}
 
-        <div className="text-center text-sm text-muted-foreground">
+        <div className="text-center text-[14px] text-ink-2">
           {step === "code" ? (
             <button
-              className={`${LINK} font-medium underline`}
+              className={`${LINK} font-semibold`}
               type="button"
               onClick={() => {
                 setCode("");
@@ -187,8 +181,8 @@ function ForgetPasswordForm() {
           ) : (
             step !== "done" && (
               <>
-                Remembered it?{" "}
-                <Link className={`${LINK} font-medium underline`} to="/login">
+                Remembered it?{""}
+                <Link className={`${LINK} font-semibold`} to="/login">
                   Sign In
                 </Link>
               </>

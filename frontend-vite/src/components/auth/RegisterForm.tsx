@@ -1,4 +1,4 @@
-import Corners from "@/components/ui/Corners";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -6,15 +6,14 @@ import {
   CardDescription,
   CardHeader,
 } from "@/components/ui/card";
-import { Alert } from "@/components/ui/alert";
-import { Input } from "@/components/ui/input";
+import { Input, PasswordInput } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useSignup } from "@/hooks/auth/useSignup";
 import { LoaderCircle } from "lucide-react";
 import React, { useState } from "react";
 import { Link } from "react-router";
-const LINK = "text-steel-700 hover:text-steel-900 underline-offset-[3px]";
-const FIELD_LABEL = "text-xs font-normal text-foreground/70";
+const LINK = "text-ignition transition-colors hover:text-signal-blue-fg underline-offset-[3px]";
+const FIELD_LABEL = "text-[13px] font-semibold text-ink";
 function RegisterForm() {
   const [username, setUsername] = useState<string>("");
   const [email, setEmail] = useState<string>("");
@@ -30,33 +29,42 @@ function RegisterForm() {
     if (!mismatch) submit({ username, email, password });
   };
   return (
-    <Card className="relative w-full max-w-[400px] gap-[18px] overflow-visible border py-7 shadow-md ring-0 [--card-spacing:--spacing(5)] sm:py-9 sm:[--card-spacing:--spacing(8)]">
-      <Corners />
+    <Card className="w-full max-w-[420px] gap-6 py-8 [--card-spacing:--spacing(6)] sm:py-10 sm:[--card-spacing:--spacing(9)]">
       <CardHeader>
-        <h2 className="text-[34px]">Signup</h2>
-        <CardDescription>Create your semester brain</CardDescription>
+        <h1 className="text-[30px]">Create your account</h1>
+        <CardDescription className="text-[15px] text-ink-2">Upload a syllabus and get your whole semester on one calendar.</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-[18px]">
-        <form className="flex flex-col gap-[18px]" onSubmit={handleSubmit} onChange={clearError}>
+      <CardContent className="flex flex-col gap-5">
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={handleSubmit}
+          onChange={clearError}
+        >
           {error && (
-            <Alert title={error.status === 409 ? "That account already exists" : "Couldn’t create your account"}>
+            <Alert
+              title={
+                error.status === 409
+                  ? "That account already exists"
+                  : "Couldn’t create your account"
+              }
+            >
               {error.message}
               {error.status === 409 && (
                 <>
                   {" "}
-                  <Link className={`${LINK} underline`} to="/login">
+                  <Link className={`${LINK} font-semibold`} to="/login">
                     Log in instead?
                   </Link>
                 </>
               )}
             </Alert>
           )}
-          <div className="flex flex-col gap-[5px]">
+          <div className="flex flex-col gap-1.5">
             <Label className={FIELD_LABEL} htmlFor="register-username">
               Username
             </Label>
             <Input
-              className="h-9 bg-secondary"
+              className="h-11 text-[15px]"
               id="register-username"
               type="text"
               name="username"
@@ -68,12 +76,12 @@ function RegisterForm() {
               required
             />
           </div>
-          <div className="flex flex-col gap-[5px]">
+          <div className="flex flex-col gap-1.5">
             <Label className={FIELD_LABEL} htmlFor="register-email">
-              Email Address
+              Email
             </Label>
             <Input
-              className="h-9 bg-secondary"
+              className="h-11 text-[15px]"
               id="register-email"
               type="email"
               name="email"
@@ -85,16 +93,15 @@ function RegisterForm() {
               required
             />
           </div>
-          <div className="flex flex-col gap-[5px]">
+          <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
               <Label className={FIELD_LABEL} htmlFor="password">
                 Password
               </Label>
             </div>
-            <Input
-              className="h-9 bg-secondary"
+            <PasswordInput
+              className="h-11 text-[15px]"
               id="password"
-              type="password"
               name="password"
               placeholder="••••••"
               autoComplete="new-password"
@@ -104,18 +111,17 @@ function RegisterForm() {
               aria-describedby="password-hint"
               required
             />
-            <p className="text-xs text-muted-foreground" id="password-hint">
+            <p className="text-[13px] text-ink-2" id="password-hint">
               At least 8 characters.
             </p>
             <div className="flex items-center justify-between">
               <Label className={FIELD_LABEL} htmlFor="confirm-password">
-                Confirm your password
+                Confirm password
               </Label>
             </div>
-            <Input
-              className="h-9 bg-secondary"
+            <PasswordInput
+              className="h-11 text-[15px]"
               id="confirm-password"
-              type="password"
               name="confirmPassword"
               placeholder="••••••"
               autoComplete="new-password"
@@ -126,41 +132,41 @@ function RegisterForm() {
               required
             />
             {mismatch && (
-              <p className="text-xs text-destructive" id="confirm-error">
+              <p className="text-[13px] text-signal-red-fg" id="confirm-error">
                 Passwords don’t match
               </p>
             )}
           </div>
           <Button
-            className="relative h-[42px] w-full text-base"
+            size="lg"
+            className="mt-1 w-full"
             type="submit"
             disabled={pending || mismatch}
           >
-            <Corners />
             {pending ? (
               <>
                 <LoaderCircle className="animate-spin" /> Creating account…
               </>
             ) : (
-              "Sign Up →"
+              "Create account"
             )}
           </Button>
         </form>
-        <div className="flex items-center gap-2.5 text-[11px] tracking-[0.08em] text-neutral-600 before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
-          OR CONTINUE WITH
+        <div className="flex items-center gap-3 text-[12px] text-ink-2 before:h-px before:flex-1 before:bg-separator after:h-px after:flex-1 after:bg-separator">
+          or continue with
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Button className="h-[38px]" variant="outline" type="button">
+          <Button className="h-10" variant="outline" type="button">
             GitHub
           </Button>
-          <Button className="h-[38px]" variant="outline" type="button">
+          <Button className="h-10" variant="outline" type="button">
             Google
           </Button>
         </div>
-        <div className="text-center text-sm text-muted-foreground">
+        <div className="text-center text-[14px] text-ink-2">
           Have an account?{" "}
-          <Link className={`${LINK} font-medium underline`} to="/login">
-            Log in
+          <Link className={`${LINK} font-semibold`} to="/login">
+            Sign in
           </Link>
         </div>
       </CardContent>

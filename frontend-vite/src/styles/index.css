@@ -1,28 +1,28 @@
-@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;700&family=Barlow+Condensed:wght@400;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400;500&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* The Industry design system has no dark theme; keep shadcn's dark: variants opt-in. */
+/* RetailAutoParts has no dark theme; keep shadcn's dark: variants opt-in. */
 @custom-variant dark (&:is(.dark *));
 
-/* Industry tokens, exposed through shadcn's semantic names. */
+/* shadcn's semantic names, pointed at the RetailAutoParts tokens below. */
 :root {
-  --background: #f2f2f3;
-  --foreground: #1d1f20;
-  --card: #f2f2f3;
-  --card-foreground: #1d1f20;
-  --primary: #5980a6;
-  --primary-foreground: #f2f2f3;
-  --secondary: #e9e9ea;
-  --secondary-foreground: #1d1f20;
-  --muted: #e9e9ea;
-  --muted-foreground: #5d5d60;
-  --accent: #eef6ff;
-  --accent-foreground: #2c455d;
-  --destructive: #b3261e;
-  --border: color-mix(in srgb, #1d1f20 16%, transparent);
-  --input: color-mix(in srgb, #1d1f20 16%, transparent);
-  --ring: #5980a6;
+  --background: #f5f5f7; /* canvas */
+  --foreground: #1d1d1f; /* ink */
+  --card: #ffffff;
+  --card-foreground: #1d1d1f;
+  --primary: #3b66dc; /* ignition */
+  --primary-foreground: #ffffff;
+  --secondary: #f5f5f7;
+  --secondary-foreground: #1d1d1f;
+  --muted: #f5f5f7;
+  --muted-foreground: #6e6e73; /* ink-2 */
+  --accent: #ebf0fc; /* signal-blue-bg */
+  --accent-foreground: #2b52bd;
+  --destructive: #c4261d; /* signal-red-fg */
+  --border: #e5e5ea; /* separator */
+  --input: #86868b; /* control-line */
+  --ring: #3b66dc;
 }
 
 @theme inline {
@@ -42,63 +42,85 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+}
 
-  --color-neutral-100: #f5f5f8;
-  --color-neutral-200: #e7e7ea;
-  --color-neutral-300: #d4d4d7;
-  --color-neutral-400: #b7b7ba;
-  --color-neutral-500: #98989b;
-  --color-neutral-600: #7a7a7d;
-  --color-neutral-700: #5d5d60;
-  --color-neutral-800: #424244;
-  --color-neutral-900: #2b2b2d;
+/* RetailAutoParts design tokens (RetailAutoParts/client/src/styles/globals.css). */
+@theme {
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-heading: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
 
-  --color-steel-100: #eef6ff;
-  --color-steel-200: #d6ebff;
-  --color-steel-300: #b5d9fd;
-  --color-steel-400: #94bce3;
-  --color-steel-500: #749dc4;
-  --color-steel-600: #597ea3;
-  --color-steel-700: #416180;
-  --color-steel-800: #2c455d;
-  --color-steel-900: #1d2d3d;
+  --color-canvas: #f5f5f7;
+  --color-ink: #1d1d1f;
+  --color-ink-2: #6e6e73;
+  --color-ignition: #3b66dc;
+  --color-control-line: #86868b;
+  --color-separator: #e5e5ea;
 
-  --font-sans: "Barlow", system-ui, sans-serif;
-  --font-heading: "Barlow Condensed", system-ui, sans-serif;
+  --color-signal-green-fg: #1e7b34;
+  --color-signal-green-bg: #eaf6ec;
+  --color-signal-amber-fg: #9a5b00;
+  --color-signal-amber-bg: #fff4e0;
+  --color-signal-red-fg: #c4261d;
+  --color-signal-red-bg: #fdecea;
+  --color-signal-blue-fg: #2b52bd;
+  --color-signal-blue-bg: #ebf0fc;
 
-  /* Blueprint objects are square-cornered. */
-  --radius-sm: 0;
-  --radius-md: 0;
-  --radius-lg: 0;
-  --radius-xl: 0;
+  /* the app sidebar */
+  --color-sidebar: #0f172a;
+  --color-sidebar-ink: #cbd5e1;
+  --color-sidebar-active: #1e293b;
 
-  --shadow-sm: 0 1px 2px color-mix(in srgb, #2b2b2d 14%, transparent);
-  --shadow-md: 0 3px 10px color-mix(in srgb, #2b2b2d 16%, transparent);
-  --shadow-lg: 0 12px 32px color-mix(in srgb, #2b2b2d 22%, transparent);
+  /* cards are 20px; inputs rounded-xl; buttons and segmented controls are pills */
+  --radius-card: 20px;
+
+  /* the soft lift every card uses */
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.05);
+  --shadow-float: 0 4px 12px rgba(0, 0, 0, 0.06), 0 18px 48px rgba(0, 0, 0, 0.12);
 }
 
 @layer base {
-  * {
+  *,
+  *::before,
+  *::after {
     @apply border-border outline-ring/50;
   }
   body {
     @apply bg-background font-sans text-foreground;
     font-size: 15px;
-    line-height: 1.55;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
   }
-  h1, h2, h3, h4 {
-    @apply font-heading font-semibold;
-    letter-spacing: -0.015em;
-    line-height: 1.12;
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-semibold;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
   }
   ::selection {
-    background: color-mix(in srgb, var(--primary) 30%, transparent);
+    background: color-mix(in srgb, var(--primary) 22%, transparent);
   }
 }
 
-@utility bg-blueprint-grid {
-  background-image:
-    linear-gradient(color-mix(in srgb, var(--foreground) 5%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--foreground) 5%, transparent) 1px, transparent 1px);
-  background-size: 40px 40px;
+/* The small uppercase heading above a group (RetailAutoParts' SectionLabel). */
+@utility section-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-2);
+}
+
+/* A white card with RetailAutoParts' soft lift. */
+@utility surface {
+  background-color: var(--card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+@utility bg-dot-grid {
+  background-image: radial-gradient(color-mix(in srgb, var(--color-ink) 10%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
 }

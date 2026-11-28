@@ -4,8 +4,9 @@ import { useEffect, useRef } from "react";
 
 import "./TechText.css";
 
+// The measurement labels use the design tokens' --font-mono (JetBrains Mono).
 const LABEL_FONT =
-  "10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+  '10px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 const FALLOFF_STEPS = 8;
 const SPRING = 320;
 const INHERIT = /^(currentcolor|inherit)$/i;

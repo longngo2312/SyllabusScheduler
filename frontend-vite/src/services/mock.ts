@@ -10,7 +10,8 @@ interface DB {
   syllabi: Syllabus[];
 }
 
-const PALETTE = ["#1d2d3d", "#416180", "#749dc4", "#b5d9fd", "#597ea3", "#94bce3", "#2c455d"];
+// Course colors from the RetailAutoParts tokens: ignition, then the signal foregrounds and slate.
+const PALETTE = ["#3b66dc", "#1e7b34", "#9a5b00", "#c4261d", "#6e6e73", "#1e293b", "#2b52bd"];
 const id = () => crypto.randomUUID();
 
 function seed(): DB {
@@ -91,7 +92,8 @@ const sampleDraft = (): SyllabusDraft => ({
   policies: [{ kind: "late", text: "Late work loses 10% per day.", page: 2 }],
 });
 
-const KEY = "mockdb";
+// v2: reseeded with the RetailAutoParts course palette.
+const KEY = "mockdb-v2";
 const read = (): DB => JSON.parse(localStorage.getItem(KEY) ?? "null") ?? seed();
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

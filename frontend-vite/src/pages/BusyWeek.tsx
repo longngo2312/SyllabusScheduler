@@ -1,6 +1,11 @@
+import { Badge } from "@/components/ui/fields";
 import { toEvents, useData } from "@/store/dataStore";
 import { busyWeeks, DEFAULT_WEIGHT, loadOf } from "@/utils/busyWeeks";
 import { addDays, iso, parseIso, shortDate, weekStart } from "@/utils/date";
+import { Effect } from "@animate-ui/react/primitives/effects/effect";
+import { CountingNumber } from "@animate-ui/react/primitives/texts/counting-number";
+import { ReducedMotionConfig, spring, useTempoTransition } from "@animate-ui/react/utils/motion";
+import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 
 const TOP_N = 3;
@@ -18,71 +23,87 @@ export default function BusyWeek() {
       .slice(0, TOP_N)
       .map((w) => w.start),
   );
+  const grow = useTempoTransition(spring.number);
 
   return (
-    <main className="min-h-0 min-w-0 overflow-y-auto px-7 py-[18px]">
-      <header className="mb-6 flex flex-col gap-1">
-        <h2 className="text-[30px]">Busy weeks</h2>
-        <p className="max-w-3xl text-sm text-neutral-700">
+    <main className="min-h-0 min-w-0 overflow-y-auto p-6">
+      <header className="mb-5 flex flex-col gap-1.5">
+        <h1 className="text-[30px]">Busy weeks</h1>
+        <p className="max-w-3xl text-[15px] text-ink-2">
           Each week’s load is the total grade weight due that week. Items without a weight count by
-          category ({Object.entries(DEFAULT_WEIGHT).map(([k, v]) => `${k} ${v}`).join(", ")}). The{" "}
-          {TOP_N} heaviest weeks are highlighted.
+          category ({Object.entries(DEFAULT_WEIGHT).map(([k, v]) => `${k} ${v}`).join(", ")}). The {TOP_N}{" "}
+          heaviest weeks are marked <span className="font-semibold text-ink">Peak</span>.
         </p>
       </header>
 
       {!loading && weeks.length === 0 && (
-        <p className="text-muted-foreground">No deadlines yet. Add a course or upload a syllabus.</p>
+        <div className="surface p-10 text-center text-[15px] text-ink-2">
+          No deadlines yet. Add a course or upload a syllabus.
+        </div>
       )}
 
-      <ol className="flex max-w-5xl flex-col">
-        {weeks.map((w) => {
-          const start = parseIso(w.start);
-          const isTop = top.has(w.start);
-          const past = w.start < thisWeek;
-          return (
-            <li
-              key={w.start}
-              className={`grid grid-cols-[150px_minmax(0,1fr)_56px] items-start gap-4 border-b border-foreground/8 py-3 ${past ? "opacity-55" : ""} ${w.start === thisWeek ? "bg-steel-100" : ""}`}
-            >
-              <div className="flex flex-col px-2 leading-tight">
-                <span className="font-heading text-base font-semibold">
-                  {shortDate(start)} – {shortDate(addDays(start, 6))}
-                </span>
-                {w.start === thisWeek && (
-                  <span className="text-[11px] tracking-widest text-steel-700 uppercase">This week</span>
-                )}
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <div className="h-4 bg-neutral-200" aria-hidden>
-                  <div
-                    className={`h-full ${isTop ? "bg-steel-800" : "bg-steel-400"}`}
-                    style={{ width: `${(w.score / max) * 100}%` }}
-                  />
-                </div>
-                {w.items.length > 0 && (
-                  <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-neutral-700">
-                    {w.items.map((e) => (
-                      <span
-                        key={e.id}
-                        className={`flex items-center gap-1 ${e.completed ? "line-through" : ""}`}
-                        title={`${e.course.code} · ${e.category} · load ${loadOf(e)}`}
-                      >
-                        <span className="size-[7px] flex-none" style={{ background: e.course.color }} />
-                        {e.course.code} {e.title}
+      {weeks.length > 0 && (
+        <ReducedMotionConfig>
+          <ol className="surface flex max-w-5xl flex-col p-2">
+            {weeks.map((w) => {
+              const start = parseIso(w.start);
+              const isTop = top.has(w.start);
+              const past = w.start < thisWeek;
+              const current = w.start === thisWeek;
+              const pct = (w.score / max) * 100;
+              return (
+                // Rows come in as they scroll into view: those in the same view arrive together.
+                <Effect key={w.start} asChild inView inViewOnce fade slide={{ offset: 12 }} blur={{ initialBlur: 4 }}>
+                  <li
+                    className={`grid grid-cols-[150px_minmax(0,1fr)_64px] items-start gap-4 rounded-xl px-3 py-3 ${current ? "bg-accent" : ""} ${past ? "opacity-60" : ""}`}
+                  >
+                    <div className="flex flex-col gap-1 leading-tight">
+                      <span className="text-[14px] font-semibold">
+                        {shortDate(start)} – {shortDate(addDays(start, 6))}
                       </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <span
-                className={`text-right font-heading text-lg font-semibold ${isTop ? "text-steel-800" : "text-neutral-600"}`}
-              >
-                {Math.round(w.score)}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
+                      <span className="flex gap-1">
+                        {current && <Badge tone="blue">This week</Badge>}
+                        {isTop && <Badge tone="amber">Peak</Badge>}
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-2 pt-1">
+                      {/* The bar slides to its value inside a clipped track on spring.number (B9: never scaleX). */}
+                      <div className="h-2.5 overflow-clip rounded-full bg-canvas" aria-hidden>
+                        <motion.div
+                          className={`h-full w-full rounded-full ${isTop ? "bg-ignition" : "bg-ignition/35"}`}
+                          initial={{ x: "-100%" }}
+                          whileInView={{ x: `${pct - 100}%`, transition: grow }}
+                          viewport={{ once: true }}
+                        />
+                      </div>
+                      {w.items.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {w.items.map((e) => (
+                            <span
+                              key={e.id}
+                              className={`inline-flex items-center gap-1.5 rounded-full bg-canvas px-2 py-0.5 text-[12px] ${e.completed ? "text-ink-2 line-through" : "text-ink"}`}
+                              title={`${e.course.code} · ${e.category} · load ${loadOf(e)}`}
+                            >
+                              <span className="size-1.5 flex-none rounded-full" style={{ background: e.course.color }} />
+                              {e.course.code} {e.title}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <CountingNumber
+                      number={Math.round(w.score)}
+                      inView
+                      inViewOnce
+                      className={`text-right text-[20px] leading-none font-semibold tabular-nums ${isTop ? "text-ignition" : "text-ink-2"}`}
+                    />
+                  </li>
+                </Effect>
+              );
+            })}
+          </ol>
+        </ReducedMotionConfig>
+      )}
     </main>
   );
 }
