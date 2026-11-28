@@ -2,9 +2,12 @@ import { PageTransition } from "@/components/animate-ui/components/page-transiti
 import ShapeGrid from "@/components/ui/ShapeGrid";
 import TechText from "@/components/ui/TechText";
 import { Effect } from "@animate-ui/react/primitives/effects/effect";
-import { Outlet } from "react-router";
+import { useAuth } from "@/store/authStore";
+import { Navigate, Outlet } from "react-router";
 
 function Auth() {
+  const token = useAuth((s) => s.token);
+  if (token) return <Navigate to="/dashboard" replace />;
   return (
     <div className="grid min-h-svh overflow-x-clip bg-background lg:grid-cols-[minmax(0,1fr)_520px]">
       <div className="relative isolate flex flex-col justify-between gap-10 overflow-hidden px-4 py-8 sm:px-6 lg:px-10 lg:py-14 xl:px-16">

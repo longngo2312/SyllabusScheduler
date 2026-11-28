@@ -3,38 +3,82 @@ import type {
   LoginRequest,
   RegisterRequest,
 } from "@/@types/auth";
+import type {
+  Course,
+  CourseInput,
+  Deadline,
+  DeadlineInput,
+  Syllabus,
+  SyllabusDraft,
+} from "@/@types/models";
+import { useAuth } from "@/store/authStore";
 
-export async function fetchLogin({ username, password }: LoginRequest) {
-  const data = await fetch("/api/login", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ username: username, password: password }),
-  });
-
-  const res = (await data.json()) as AuthResponse;
-  return res;
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
 }
 
-export async function fetchSignup({
-  email,
-  username,
-  password,
-}: RegisterRequest) {
-  const data = await fetch("/api/signup", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      email: email,
-      username: username,
-      password: password,
-    }),
-  });
+export const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-  const res = await data.json();
+// ponytail: VITE_MOCK=true serves every endpoint from services/mock.ts (localStorage).
+// Set it to false in .env.development once the backend implements the full contract.
+const MOCK = import.meta.env.VITE_MOCK === "true";
 
-  return res;
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  if (MOCK) return (await import("./mock")).mockApi(path, init) as Promise<T>;
+
+  const { token, logout } = useAuth.getState();
+  const headers = new Headers(init.headers);
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  if (init.body && !(init.body instanceof FormData))
+    headers.set("Content-Type", "application/json");
+
+  const res = await fetch(`/api${path}`, { ...init, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401 && token) logout();
+    throw new ApiError(res.status, data.message ?? res.statusText);
+  }
+  return data as T;
 }
+
+const send = (method: string, body?: unknown): RequestInit => ({
+  method,
+  body: body === undefined ? undefined : JSON.stringify(body),
+});
+
+// Auth
+export const login = (b: LoginRequest) => api<AuthResponse>("/login", send("POST", b));
+export const signup = (b: RegisterRequest) => api<AuthResponse>("/signup", send("POST", b));
+
+// Courses
+export const getCourses = () =>
+  api<{ courses: Course[] }>("/courses").then((r) => r.courses);
+export const createCourse = (b: CourseInput) =>
+  api<{ course: Course }>("/courses", send("POST", b)).then((r) => r.course);
+export const updateCourse = (id: string, b: Partial<CourseInput>) =>
+  api<{ course: Course }>(`/courses/${id}`, send("PUT", b)).then((r) => r.course);
+export const deleteCourse = (id: string) => api(`/courses/${id}`, send("DELETE"));
+
+// Deadlines
+export const addDeadline = (courseId: string, b: DeadlineInput) =>
+  api<{ deadline: Deadline }>(`/courses/${courseId}/deadlines`, send("POST", b));
+export const updateDeadline = (id: string, b: Partial<Deadline>) =>
+  api<{ deadline: Deadline }>(`/deadlines/${id}`, send("PATCH", b));
+export const deleteDeadline = (id: string) => api(`/deadlines/${id}`, send("DELETE"));
+
+// Syllabi
+export function uploadSyllabus(file: File) {
+  const body = new FormData();
+  body.append("file", file);
+  return api<{ syllabus: Syllabus }>("/syllabi", { method: "POST", body }).then(
+    (r) => r.syllabus,
+  );
+}
+export const saveDraft = (id: string, draft: SyllabusDraft) =>
+  api<{ syllabus: Syllabus }>(`/syllabi/${id}/draft`, send("PUT", { draft }));
+export const confirmSyllabus = (id: string) =>
+  api<{ course: Course }>(`/syllabi/${id}/confirm`, send("POST")).then((r) => r.course);

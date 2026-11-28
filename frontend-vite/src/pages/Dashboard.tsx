@@ -1,24 +1,11 @@
 import Corners from "@/components/ui/Corners";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  events,
-  policyReminder,
-  type CalendarEvent,
-} from "@/features/dashboard/sampleData";
-import { useState } from "react";
-
-const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-/** Local YYYY-MM-DD (toISOString would shift to UTC). */
-const iso = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-
-const addDays = (d: Date, n: number) =>
-  new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
-
-const byDate = new Map<string, CalendarEvent[]>();
-for (const e of events) byDate.set(e.date, [...(byDate.get(e.date) ?? []), e]);
+import type { CalendarEvent } from "@/@types/models";
+import { toEvents, useData } from "@/store/dataStore";
+import { addDays, DOW, iso, parseIso } from "@/utils/date";
+import { useMemo, useState } from "react";
+import { Link } from "react-router";
 
 /** Every day shown in the month grid: whole weeks, Sunday first. */
 function monthCells(month: Date) {
@@ -40,10 +27,24 @@ function Dashboard() {
   const shiftMonth = (n: number) =>
     setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
 
+  const courses = useData((s) => s.courses);
+  const [query, setQuery] = useState("");
+  const events = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return toEvents(courses).filter(
+      (e) => !q || `${e.title} ${e.course.code} ${e.category}`.toLowerCase().includes(q),
+    );
+  }, [courses, query]);
+  const byDate = useMemo(() => {
+    const m = new Map<string, CalendarEvent[]>();
+    for (const e of events) m.set(e.date, [...(m.get(e.date) ?? []), e]);
+    return m;
+  }, [events]);
+
   const cells = monthCells(month);
   const upcomingEnd = iso(addDays(today, 6));
   const upcoming = events.filter(
-    (e) => e.date >= todayIso && e.date <= upcomingEnd,
+    (e) => !e.completed && e.date >= todayIso && e.date <= upcomingEnd,
   );
 
   return (
@@ -80,10 +81,15 @@ function Dashboard() {
         </div>
         <Input
           className="ml-auto h-9 w-[280px] bg-secondary"
-          placeholder="Search assignments, exams, policies…"
+          placeholder="Search assignments, exams, courses…"
+          aria-label="Filter deadlines"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
         />
-        <Button className="relative h-9 px-4">
-          <Corners />+ Upload syllabus
+        <Button asChild className="relative h-9 px-4">
+          <Link to="/dashboard/uploaded-syllabus">
+            <Corners />+ Upload syllabus
+          </Link>
         </Button>
       </header>
 
@@ -117,8 +123,8 @@ function Dashboard() {
                   </span>
                   {(byDate.get(key) ?? []).map((e) => (
                     <div
-                      key={e.title}
-                      className="flex items-center gap-[5px] text-[11.5px] leading-tight whitespace-nowrap"
+                      key={e.id}
+                      className={`flex items-center gap-[5px] text-[11.5px] leading-tight whitespace-nowrap ${e.completed ? "text-neutral-500 line-through" : ""}`}
                       title={`${e.course.code} · ${e.title}`}
                     >
                       <Swatch e={e} />
@@ -143,10 +149,10 @@ function Dashboard() {
               <p className="text-sm text-muted-foreground">Nothing due. Nice.</p>
             )}
             {upcoming.map((e) => {
-              const d = new Date(`${e.date}T00:00`);
+              const d = parseIso(e.date);
               return (
                 <div
-                  key={e.date + e.title}
+                  key={e.id}
                   className="grid grid-cols-[40px_minmax(0,1fr)] gap-2.5 border-b border-foreground/8 py-2"
                 >
                   <div className="flex flex-col items-center leading-none">
@@ -161,23 +167,15 @@ function Dashboard() {
                     <span className="truncate text-sm font-medium">{e.title}</span>
                     <span className="flex items-center gap-1.5 text-xs text-neutral-700">
                       <Swatch e={e} />
-                      {e.course.code} · {e.source}
+                      {e.course.code} · {e.time ? `${e.time} · ` : ""}
+                      {e.source}
                     </span>
                   </div>
                 </div>
               );
             })}
           </div>
-          <div className="relative flex flex-col gap-1.5 border p-4">
-            <Corners />
-            <div className="text-[11px] tracking-widest text-steel-700 uppercase">
-              {policyReminder.kicker}
-            </div>
-            <div className="font-heading text-lg font-semibold leading-tight">
-              {policyReminder.title}
-            </div>
-            <p className="text-sm text-neutral-700">{policyReminder.body}</p>
-          </div>
+          {/* Phase 2: policy reminder card from GET /reminders goes here. */}
         </div>
       </div>
     </main>
