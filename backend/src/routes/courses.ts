@@ -1,7 +1,7 @@
 // Benjamin Martinez
 
 import { Router, type Response } from "express";
-import { courses } from "../db/memoryDb.js";
+import { getStore } from "../db/store.js";
 import { requireAuth, type AuthRequest } from "../middleware/auth.js";
 
 const router = Router();
@@ -17,7 +17,7 @@ router.get("/", (req: AuthRequest, res: Response): void => {
   const q = typeof req.query.q === "string" ? req.query.q : undefined;
   const term = typeof req.query.term === "string" ? req.query.term : undefined;
 
-  const list = courses.list(userId, { q, term });
+  const list = getStore().courses.list(userId, { q, term });
   res.json({ courses: list });
 });
 
@@ -25,7 +25,7 @@ router.get("/:id", (req: AuthRequest, res: Response): void => {
   const userId = req.user!.id;
   const courseId = String(req.params.id);
 
-  const course = courses.findById(userId, courseId);
+  const course = getStore().courses.findById(userId, courseId);
   if (!course) {
     fail(res, 404, "Course not found");
     return;
@@ -47,7 +47,7 @@ router.post("/", (req: AuthRequest, res: Response): void => {
     return;
   }
 
-  const created = courses.create(userId, {
+  const created = getStore().courses.create(userId, {
     code: code.trim(),
     title: title.trim(),
     term: typeof term === "string" && term.trim() ? term.trim() : null,
@@ -80,7 +80,7 @@ function handleUpdateCourse(req: AuthRequest, res: Response): void {
     return;
   }
 
-  const updated = courses.update(userId, courseId, {
+  const updated = getStore().courses.update(userId, courseId, {
     ...(typeof code === "string" ? { code: code.trim() } : {}),
     ...(typeof title === "string" ? { title: title.trim() } : {}),
     ...(term !== undefined ? { term: typeof term === "string" ? term.trim() : null } : {}),
@@ -101,7 +101,7 @@ router.delete("/:id", (req: AuthRequest, res: Response): void => {
   const userId = req.user!.id;
   const courseId = String(req.params.id);
 
-  const removed = courses.remove(userId, courseId);
+  const removed = getStore().courses.remove(userId, courseId);
   if (!removed) {
     fail(res, 404, "Course not found");
     return;

@@ -2,6 +2,7 @@
 
 import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
+import { initStore } from "./db/store.js";
 import authRoutes from "./routes/auth.js";
 import coursesRoutes from "./routes/courses.js";
 import deadlinesRoutes from "./routes/deadlines.js";
@@ -26,4 +27,5 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   res.status(500).json({ message: "Internal server error", error: "Internal server error" });
 });
 
+await initStore();
 app.listen(port, () => console.log(`Server listening on http://localhost:${port}`));

@@ -2,7 +2,7 @@
 
 import bcrypt from "bcryptjs";
 import { Router, type Response } from "express";
-import { users } from "../db/memoryDb.js";
+import { getStore } from "../db/store.js";
 import { requireAuth, signToken, type AuthRequest } from "../middleware/auth.js";
 
 const router = Router();
@@ -33,18 +33,18 @@ async function handleRegister(req: AuthRequest, res: Response): Promise<void> {
   const cleanUsername = username.trim();
   const cleanEmail = email.trim().toLowerCase();
 
-  if (users.findByUsername(cleanUsername)) {
+  if (getStore().users.findByUsername(cleanUsername)) {
     fail(res, 409, "Username already in use");
     return;
   }
 
-  if (users.findByEmail(cleanEmail)) {
+  if (getStore().users.findByEmail(cleanEmail)) {
     fail(res, 409, "Email already in use");
     return;
   }
 
   const passwordHash = await bcrypt.hash(password, 10);
-  const created = users.create({
+  const created = getStore().users.create({
     username: cleanUsername,
     email: cleanEmail,
     passwordHash,
@@ -87,8 +87,8 @@ router.post("/login", async (req: AuthRequest, res: Response): Promise<void> => 
   }
 
   const user = loginKey.includes("@")
-    ? users.findByEmail(loginKey)
-    : users.findByUsername(loginKey);
+    ? getStore().users.findByEmail(loginKey)
+    : getStore().users.findByUsername(loginKey);
 
   if (!user || !user.passwordHash) {
     fail(res, 401, "Invalid credentials");

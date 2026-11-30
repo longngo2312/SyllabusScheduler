@@ -2,7 +2,7 @@
 
 import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
-import { users } from "../db/memoryDb.js";
+import { getStore } from "../db/store.js";
 import type { User } from "../types.js";
 
 export interface AuthRequest extends Request {
@@ -45,7 +45,7 @@ export function requireAuth(req: AuthRequest, res: Response, next: NextFunction)
       return;
     }
 
-    const found = users.findById(decoded.sub);
+    const found = getStore().users.findById(decoded.sub);
     if (!found) {
       res.status(401).json({ error: "User not found" });
       return;

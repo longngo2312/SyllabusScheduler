@@ -3,7 +3,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { Router, type Response } from "express";
 import multer from "multer";
-import { confirmSyllabus, syllabi } from "../db/memoryDb.js";
+import { getStore } from "../db/store.js";
 import { requireAuth, type AuthRequest } from "../middleware/auth.js";
 import type { SyllabusDraft } from "../types.js";
 
@@ -77,29 +77,29 @@ router.post("/", upload.single("file"), async (req: AuthRequest, res: Response) 
   }
   try {
     const draft = await extractSyllabusFromPdf(file.buffer, file.originalname);
-    res.status(201).json({ syllabus: syllabi.create({ userId: req.user!.id, filename: file.originalname, status: "draft", draft, error: null }) });
+    res.status(201).json({ syllabus: getStore().syllabi.create({ userId: req.user!.id, filename: file.originalname, status: "draft", draft, error: null }) });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to extract syllabus";
-    res.status(201).json({ syllabus: syllabi.create({ userId: req.user!.id, filename: file.originalname, status: "failed", draft: null, error: message }) });
+    res.status(201).json({ syllabus: getStore().syllabi.create({ userId: req.user!.id, filename: file.originalname, status: "failed", draft: null, error: message }) });
   }
 });
 
 router.put("/:id/draft", (req: AuthRequest, res: Response) => {
-  const existing = syllabi.findById(req.user!.id, String(req.params.id));
+  const existing = getStore().syllabi.findById(req.user!.id, String(req.params.id));
   if (!existing) return fail(res, 404, "Syllabus not found");
   const draft = (req.body as { draft?: unknown })?.draft;
   if (!draft || typeof draft !== "object") return fail(res, 400, "draft object is required");
-  res.json({ syllabus: syllabi.updateDraft(req.user!.id, existing.id, normalizeDraft(draft, existing.filename.replace(/\.pdf$/i, ""))) });
+  res.json({ syllabus: getStore().syllabi.updateDraft(req.user!.id, existing.id, normalizeDraft(draft, existing.filename.replace(/\.pdf$/i, ""))) });
 });
 
 router.post("/:id/confirm", (req: AuthRequest, res: Response) => {
-  const existing = syllabi.findById(req.user!.id, String(req.params.id));
+  const existing = getStore().syllabi.findById(req.user!.id, String(req.params.id));
   if (!existing) return fail(res, 404, "Syllabus not found");
   if (!existing.draft) return fail(res, 400, "Syllabus has no draft to confirm");
   if (!existing.draft.course.code.trim() || !existing.draft.course.title.trim()) {
     return fail(res, 400, "Draft course code and title are required before confirming");
   }
-  const confirmed = confirmSyllabus(req.user!.id, existing.id);
+  const confirmed = getStore().confirmSyllabus(req.user!.id, existing.id);
   if (!confirmed) return fail(res, 400, "Unable to confirm syllabus draft");
   res.status(201).json({ course: confirmed });
 });

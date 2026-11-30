@@ -1,7 +1,7 @@
 // Benjamin Martinez
 
 import { Router, type Response } from "express";
-import { eventsInRange } from "../db/memoryDb.js";
+import { getStore } from "../db/store.js";
 import { requireAuth, type AuthRequest } from "../middleware/auth.js";
 
 const router = Router();
@@ -13,7 +13,7 @@ router.get("/", (req: AuthRequest, res: Response): void => {
   const from = typeof req.query.from === "string" && req.query.from.trim() ? req.query.from.trim() : undefined;
   const to = typeof req.query.to === "string" && req.query.to.trim() ? req.query.to.trim() : undefined;
 
-  const events = eventsInRange(userId, from, to);
+  const events = getStore().eventsInRange(userId, from, to);
   res.json({ events });
 });
 

@@ -1,7 +1,7 @@
 // Benjamin Martinez
 
 import { Router, type Response } from "express";
-import { courses, deadlines } from "../db/memoryDb.js";
+import { getStore } from "../db/store.js";
 import { requireAuth, type AuthRequest } from "../middleware/auth.js";
 
 const router = Router();
@@ -31,13 +31,13 @@ router.post("/courses/:courseId/deadlines", (req: AuthRequest, res: Response): v
     return;
   }
 
-  const course = courses.findById(userId, courseId);
+  const course = getStore().courses.findById(userId, courseId);
   if (!course) {
     res.status(404).json({ error: "Course not found" });
     return;
   }
 
-  const created = deadlines.create(userId, courseId, {
+  const created = getStore().deadlines.create(userId, courseId, {
     title: title.trim(),
     category: category.trim(),
     dueDate: dueDate.trim(),
@@ -99,7 +99,7 @@ router.patch("/deadlines/:id", (req: AuthRequest, res: Response): void => {
     return;
   }
 
-  const updated = deadlines.update(userId, deadlineId, {
+  const updated = getStore().deadlines.update(userId, deadlineId, {
     ...(typeof title === "string" ? { title: title.trim() } : {}),
     ...(typeof category === "string" ? { category: category.trim() } : {}),
     ...(typeof dueDate === "string" ? { dueDate: dueDate.trim() } : {}),
@@ -120,7 +120,7 @@ router.delete("/deadlines/:id", (req: AuthRequest, res: Response): void => {
   const userId = req.user!.id;
   const deadlineId = String(req.params.id);
 
-  const removed = deadlines.remove(userId, deadlineId);
+  const removed = getStore().deadlines.remove(userId, deadlineId);
   if (!removed) {
     res.status(404).json({ error: "Deadline not found" });
     return;
