@@ -1,89 +1,119 @@
 // Benjamin Martinez
 
-import { Router } from "express";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
-import { users, type UserRecord } from "../store/memoryStore.js";
-import { requireAuth, type AuthRequest } from "../middleware/auth.js";
+import { Router, type Response } from "express";
+import { getStore } from "../db/store.js";
+import { requireAuth, signToken, type AuthRequest } from "../middleware/auth.js";
 
 const router = Router();
-const JWT_SECRET = process.env.JWT_SECRET ?? "dev-secret-change-me";
 
-function toPublicUser(user: UserRecord) {
-  return {
-    id: user.id,
-    username: user.username,
-    email: user.email,
+function fail(res: Response, status: number, message: string): void {
+  res.status(status).json({ message, error: message });
+}
+
+async function handleRegister(req: AuthRequest, res: Response): Promise<void> {
+  const { username, email, password } = req.body as {
+    username?: unknown;
+    email?: unknown;
+    password?: unknown;
   };
-}
 
-/** Usernames are unique case-insensitively: "Jack" and "jack" are the same account. */
-function sameUsername(a: string, b: string) {
-  return a.toLowerCase() === b.toLowerCase();
-}
-
-function signToken(userId: string) {
-  return jwt.sign({ userId }, JWT_SECRET, { expiresIn: "7d" });
-}
-
-router.post("/signup", async (req, res) => {
-  const { username, email, password } = req.body ?? {};
-  if (!username || !email || !password) {
-    res.status(400).json({ message: "username, email, and password are required" });
+  if (
+    typeof username !== "string" ||
+    !username.trim() ||
+    typeof email !== "string" ||
+    !email.trim() ||
+    typeof password !== "string" ||
+    password.length < 6
+  ) {
+    fail(res, 400, "username, email, and password (min 6 chars) are required");
     return;
   }
 
-  const normalizedEmail = String(email).trim().toLowerCase();
-  const trimmedUsername = String(username).trim();
-  if (users.some((u) => sameUsername(u.username, trimmedUsername))) {
-    res.status(409).json({ message: "That username is already taken." });
-    return;
-  }
-  if (users.some((u) => u.email === normalizedEmail)) {
-    res.status(409).json({ message: "An account with that email already exists." });
+  const cleanUsername = username.trim();
+  const cleanEmail = email.trim().toLowerCase();
+
+  if (getStore().users.findByUsername(cleanUsername)) {
+    fail(res, 409, "Username already in use");
     return;
   }
 
-  const passwordHash = await bcrypt.hash(String(password), 10);
-  const user: UserRecord = {
-    id: String(users.length + 1),
-    username: trimmedUsername,
-    email: normalizedEmail,
+  if (getStore().users.findByEmail(cleanEmail)) {
+    fail(res, 409, "Email already in use");
+    return;
+  }
+
+  const passwordHash = await bcrypt.hash(password, 10);
+  const created = getStore().users.create({
+    username: cleanUsername,
+    email: cleanEmail,
     passwordHash,
+  });
+
+  const token = signToken(created.id);
+  res.status(201).json({
+    token,
+    user: {
+      id: created.id,
+      username: created.username,
+      email: created.email,
+    },
+  });
+}
+
+router.post("/signup", handleRegister);
+router.post("/register", handleRegister);
+
+router.post("/login", async (req: AuthRequest, res: Response): Promise<void> => {
+  const { identifier, email, username, password } = req.body as {
+    identifier?: unknown;
+    email?: unknown;
+    username?: unknown;
+    password?: unknown;
   };
-  users.push(user);
+
+  const loginKey =
+    typeof username === "string" && username.trim()
+      ? username.trim()
+      : typeof identifier === "string" && identifier.trim()
+        ? identifier.trim()
+        : typeof email === "string" && email.trim()
+          ? email.trim()
+          : "";
+
+  if (!loginKey || typeof password !== "string" || !password) {
+    fail(res, 400, "username and password are required");
+    return;
+  }
+
+  const user = loginKey.includes("@")
+    ? getStore().users.findByEmail(loginKey)
+    : getStore().users.findByUsername(loginKey);
+
+  if (!user || !user.passwordHash) {
+    fail(res, 401, "Invalid credentials");
+    return;
+  }
+
+  const valid = await bcrypt.compare(password, user.passwordHash);
+  if (!valid) {
+    fail(res, 401, "Invalid credentials");
+    return;
+  }
 
   const token = signToken(user.id);
-  res.status(201).json({ token, user: toPublicUser(user) });
+  res.json({
+    token,
+    user: {
+      id: user.id,
+      username: user.username,
+      email: user.email,
+    },
+  });
 });
 
-router.post("/login", async (req, res) => {
-  const { username, password } = req.body ?? {};
-  if (!username || !password) {
-    res.status(400).json({ message: "username and password are required" });
-    return;
-  }
-
-  const user = users.find((u) => sameUsername(u.username, String(username).trim()));
-  // Same message for unknown user and wrong password, so usernames can't be probed.
-  if (!user?.passwordHash || !(await bcrypt.compare(String(password), user.passwordHash))) {
-    res.status(401).json({ message: "Invalid username or password." });
-    return;
-  }
-
-  const token = signToken(user.id);
-  res.json({ token, user: toPublicUser(user) });
-});
-
-// Returns authenticated user profile for session checks
-router.get("/me", requireAuth, (req: AuthRequest, res) => {
-  const user = users.find((u) => u.id === req.userId);
-  if (!user) {
-    res.status(404).json({ message: "User not found" });
-    return;
-  }
-
-  res.json({ user: toPublicUser(user) });
+router.get("/me", requireAuth, (req: AuthRequest, res: Response): void => {
+  res.json({ user: req.user });
 });
 
 export default router;

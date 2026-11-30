@@ -1,23 +1,31 @@
 // Benjamin Martinez
 
-import express from "express";
 import cors from "cors";
+import express, { type NextFunction, type Request, type Response } from "express";
+import { initStore } from "./db/store.js";
 import authRoutes from "./routes/auth.js";
-import courseRoutes from "./routes/courses.js";
+import coursesRoutes from "./routes/courses.js";
+import deadlinesRoutes from "./routes/deadlines.js";
+import eventsRoutes from "./routes/events.js";
+import syllabiRoutes from "./routes/syllabi.js";
 
 const app = express();
-const PORT = Number(process.env.PORT ?? 4000);
+const port = Number(process.env.PORT) || 4000;
 
 app.use(cors());
 app.use(express.json());
-
-app.get("/api/health", (_req, res) => {
-  res.json({ status: "ok", timestamp: new Date().toISOString() });
-});
-
+app.get("/api/health", (_req: Request, res: Response) => res.json({ ok: true }));
 app.use("/api", authRoutes);
-app.use("/api", courseRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/courses", coursesRoutes);
+app.use("/api/events", eventsRoutes);
+app.use("/api/syllabi", syllabiRoutes);
+app.use("/api", deadlinesRoutes);
 
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  console.error(err);
+  res.status(500).json({ message: "Internal server error", error: "Internal server error" });
 });
+
+await initStore();
+app.listen(port, () => console.log(`Server listening on http://localhost:${port}`));

@@ -1,28 +1,63 @@
 // Benjamin Martinez
 
-import type { Request, Response, NextFunction } from "express";
+import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
-
-const JWT_SECRET = process.env.JWT_SECRET ?? "dev-secret-change-me";
+import { getStore } from "../db/store.js";
+import type { User } from "../types.js";
 
 export interface AuthRequest extends Request {
-  userId?: string;
+  user?: User;
 }
 
-// Verifies Bearer JWT token and attaches userId to the request
-export function requireAuth(req: AuthRequest, res: Response, next: NextFunction) {
-  const header = req.headers.authorization;
-  if (!header?.startsWith("Bearer ")) {
-    res.status(401).json({ message: "Missing or invalid authorization header" });
+interface JwtPayload {
+  sub?: string;
+}
+
+function getJwtSecret(): string {
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret === "replace-with-a-long-random-secret") {
+    throw new Error("JWT_SECRET is not configured");
+  }
+  return secret;
+}
+
+export function signToken(userId: string): string {
+  return jwt.sign({ sub: userId }, getJwtSecret(), { expiresIn: "7d" });
+}
+
+export function requireAuth(req: AuthRequest, res: Response, next: NextFunction): void {
+  const header = req.header("authorization") ?? req.header("Authorization");
+  if (!header || !header.startsWith("Bearer ")) {
+    res.status(401).json({ error: "Missing or invalid authorization token" });
     return;
   }
 
-  const token = header.slice(7);
+  const token = header.slice("Bearer ".length).trim();
+  if (!token) {
+    res.status(401).json({ error: "Missing authorization token" });
+    return;
+  }
+
   try {
-    const payload = jwt.verify(token, JWT_SECRET) as { userId: string };
-    req.userId = payload.userId;
+    const decoded = jwt.verify(token, getJwtSecret()) as JwtPayload;
+    if (!decoded.sub) {
+      res.status(401).json({ error: "Invalid token payload" });
+      return;
+    }
+
+    const found = getStore().users.findById(decoded.sub);
+    if (!found) {
+      res.status(401).json({ error: "User not found" });
+      return;
+    }
+
+    req.user = {
+      id: found.id,
+      username: found.username,
+      email: found.email,
+    };
     next();
   } catch {
-    res.status(401).json({ message: "Invalid or expired token" });
+    res.status(401).json({ error: "Invalid or expired token" });
   }
 }
