@@ -47,6 +47,11 @@ router.post("/", (req: AuthRequest, res: Response): void => {
     return;
   }
 
+  if (getStore().courses.findByCode(userId, code)) {
+    fail(res, 409, `${code.trim()} already exists.`);
+    return;
+  }
+
   const created = getStore().courses.create(userId, {
     code: code.trim(),
     title: title.trim(),
@@ -77,6 +82,12 @@ function handleUpdateCourse(req: AuthRequest, res: Response): void {
 
   if (term !== undefined && term !== null && typeof term !== "string") {
     fail(res, 400, "term must be a string or null");
+    return;
+  }
+
+  const clash = typeof code === "string" ? getStore().courses.findByCode(userId, code) : undefined;
+  if (clash && clash.id !== courseId) {
+    fail(res, 409, `${code} already exists.`);
     return;
   }
 

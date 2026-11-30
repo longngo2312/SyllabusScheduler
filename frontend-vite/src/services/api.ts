@@ -40,14 +40,7 @@ function fallbackMessage(status: number) {
   return known[status] ?? `Request failed (${status}).`;
 }
 
-// ponytail: VITE_MOCK=true serves the not-yet-built endpoints from services/mock.ts (localStorage).
-// Auth always goes to the real backend. Set VITE_MOCK=false once the backend has the full contract.
-const MOCK = import.meta.env.VITE_MOCK === "true";
-const LIVE = new Set(["/login", "/signup", "/me"]);
-
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  if (MOCK && !LIVE.has(path)) return (await import("./mock")).mockApi(path, init) as Promise<T>;
-
   const { token, logout } = useAuth.getState();
   const headers = new Headers(init.headers);
   if (token) headers.set("Authorization", `Bearer ${token}`);
