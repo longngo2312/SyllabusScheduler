@@ -163,7 +163,7 @@ export default function Courses() {
                   className="surface flex h-full flex-col items-center justify-center gap-4 p-10 text-center"
                 >
                   <p className="max-w-sm text-[15px] text-ink-2">
-                    Add a course on the left, or let Claude build one from a syllabus.
+                    Add a course on the left, or upload a syllabus to build one.
                   </p>
                   <Button asChild>
                     <Link to="/dashboard/uploaded-syllabus">

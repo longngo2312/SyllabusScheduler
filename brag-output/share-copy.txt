@@ -1,0 +1,1 @@
+Introducing Syllabus Scheduler: upload a syllabus and get your whole semester on one calendar. A local model (qwen3.5:4b on Ollama) pulls out every grading weight and dated deadline for review, and Busy weeks flags crunch time before it arrives. Built with React, Express and SQLite.

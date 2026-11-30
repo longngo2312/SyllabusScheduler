@@ -12,14 +12,14 @@ This plan splits the work into an **MVP** first, then the **full app**, and assi
 
 The app runs locally for the demo.
 
-**MVP goal:** a student signs up, uploads a syllabus PDF, reviews what Claude extracted, confirms it, and sees the deadlines on the dashboard calendar and the busy-weeks view.
+**MVP goal:** a student signs up, uploads a syllabus PDF, reviews what was extracted, confirms it, and sees the deadlines on the dashboard calendar and the busy-weeks view.
 
 ## Decisions (from Q&A)
 
 | #   | Topic             | Decision                                                                                                                                 |
 | --- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | DB                | SQLite via built-in `node:sqlite` (Node 22.15), plain SQL                                                                                |
-| 2   | Extraction        | Claude `claude-haiku-5-5` via `@anthropic-ai/sdk`; PDF sent as a `document` block; JSON schema output                                    |
+| 2   | Extraction        | Local Ollama `qwen3.5:4b` (picked by benchmark); PDF text via `unpdf`; JSON Schema-constrained output (`backend/src/extract.ts`) |
 | 3   | Syllabus flow     | Draft → review screen → confirm; only confirmed items saved                                                                              |
 | 4   | Auth              | Username + password (MVP); forgot password via OTP and Google sign-in (full)                                                             |
 | 5   | OTP email         | Resend API via `fetch`                                                                                                                   |
@@ -45,7 +45,7 @@ The app runs locally for the demo.
 
 1. Sign up, log in (username + password), log out, stay logged in across refresh, `/dashboard` protected
 2. Courses: list, create, edit, delete; deadlines: add, edit, mark complete, delete
-3. Syllabus upload → Claude extraction → editable review → confirm (creates or updates the course, grading weights, deadlines)
+3. Syllabus upload → local-model extraction → editable review → confirm (creates or updates the course, grading weights, deadlines)
 4. Dashboard calendar, "this week" and "upcoming" on real data
 5. Busy weeks page (weighted load)
 

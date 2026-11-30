@@ -74,7 +74,7 @@ export default function UploadedSyllabus() {
       setDraft(s.status === "failed" || !s.draft ? null : withKeys(s.draft));
       if (s.status === "failed")
         setError({
-          title: "Claude couldn’t read this syllabus",
+          title: "Couldn’t read this syllabus",
           message: `${s.error ?? "The extraction failed."} Try a text-based PDF (not a scan), or add the course by hand on the Courses page.`,
         });
     } catch (e) {
@@ -156,7 +156,7 @@ export default function UploadedSyllabus() {
                 <FileText className="size-3.5 text-ignition" aria-hidden />
                 {syllabus?.filename}
               </span>
-              <span className="text-[14px] text-ink-2">Check what Claude pulled out, fix anything wrong, then confirm.</span>
+              <span className="text-[14px] text-ink-2">Check what was pulled out, fix anything wrong, then confirm.</span>
             </>
           )}
         </header>
@@ -176,7 +176,7 @@ export default function UploadedSyllabus() {
                 {/* Under reduced motion the spinner pulses instead of turning (A4). */}
                 <LoaderCircle className="size-7 animate-spin motion-reduce:animate-pulse" aria-hidden />
               </span>
-              <ReadingLabel text={`Claude is reading ${filename}…`} />
+              <ReadingLabel text={`Reading ${filename}…`} />
               <p className="text-[14px] text-ink-2">Pulling out dates, grading weights and policies.</p>
             </motion.div>
           )}
@@ -400,7 +400,7 @@ export default function UploadedSyllabus() {
   );
 }
 
-/** A glint runs across the label while Claude reads; plain text under reduced motion (A4). */
+/** A glint runs across the label while the syllabus is read; plain text under reduced motion (A4). */
 function ReadingLabel({ text }: { text: string }) {
   const reduce = useShouldReduceMotion();
   if (reduce) return <p className="text-[17px] font-semibold">{text}</p>;

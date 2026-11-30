@@ -6,7 +6,7 @@ export const FIELD = "h-9";
 export const SELECT =
   "h-9 rounded-xl border border-input/60 bg-card px-2.5 text-[14px] text-ink outline-none transition-[border-color,box-shadow] duration-200 hover:border-input focus-visible:border-ignition focus-visible:ring-3 focus-visible:ring-ignition/20";
 
-/** Category options, keeping an unknown current value (e.g. from Claude) selectable. */
+/** Category options, keeping an unknown current value (e.g. from extraction) selectable. */
 export function CategoryOptions({ current }: { current?: string }) {
   const list: string[] = [...CATEGORIES];
   if (current && !list.includes(current)) list.push(current);

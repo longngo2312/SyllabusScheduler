@@ -1,9 +1,9 @@
 // Benjamin Martinez
 
-import Anthropic from "@anthropic-ai/sdk";
 import { Router, type Response } from "express";
 import multer from "multer";
 import { getStore } from "../db/store.js";
+import { extractDraft, pdfToText } from "../extract.js";
 import { requireAuth, type AuthRequest } from "../middleware/auth.js";
 import type { SyllabusDraft } from "../types.js";
 
@@ -31,8 +31,9 @@ function normalizeDraft(raw: unknown, fallbackTitle: string): SyllabusDraft {
           .map((d) => ({
             title: typeof d.title === "string" ? d.title : "",
             category: typeof d.category === "string" ? d.category : "other",
-            dueDate: typeof d.dueDate === "string" ? d.dueDate : "",
-            dueTime: typeof d.dueTime === "string" && d.dueTime.trim() ? d.dueTime.trim() : null,
+            // Anything that isn't a real date ("TBA") becomes blank, so the review form makes the user fill it in.
+            dueDate: typeof d.dueDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.dueDate) ? d.dueDate : "",
+            dueTime: typeof d.dueTime === "string" && /^\d{2}:\d{2}$/.test(d.dueTime.trim()) ? d.dueTime.trim() : null,
             weight: numOrNull(d.weight),
             page: numOrNull(d.page),
           }))
@@ -45,28 +46,8 @@ function normalizeDraft(raw: unknown, fallbackTitle: string): SyllabusDraft {
 }
 
 async function extractSyllabusFromPdf(pdfBuffer: Buffer, filename: string): Promise<SyllabusDraft> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) throw new Error("ANTHROPIC_API_KEY is not configured");
-  const client = new Anthropic({ apiKey });
-  const schema = "{\"course\":{\"code\":\"string\",\"title\":\"string\",\"term\":\"string\"},\"gradingWeights\":[{\"category\":\"string\",\"weight\":number}],\"deadlines\":[{\"title\":\"string\",\"category\":\"exam|project|quiz|assignment|reading|other\",\"dueDate\":\"YYYY-MM-DD\",\"dueTime\":\"HH:MM or null\",\"weight\":number or null,\"page\":number or null}],\"policies\":[{\"kind\":\"string\",\"text\":\"string\",\"page\":number or null}]}";
-  const msg = await client.messages.create({
-    model: process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5",
-    max_tokens: 4096,
-    messages: [{
-      role: "user",
-      content: [
-        { type: "document", source: { type: "base64", media_type: "application/pdf", data: pdfBuffer.toString("base64") } },
-        { type: "text", text: "Extract course, gradingWeights, deadlines, and policies from this syllabus PDF. Return ONLY valid JSON matching: " + schema },
-      ],
-    }],
-  });
-  const block = msg.content.find((b) => b.type === "text");
-  if (!block || block.type !== "text") throw new Error("No text returned by Claude");
-  const clean = block.text.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
-  const s = clean.indexOf("{");
-  const e = clean.lastIndexOf("}");
-  if (s === -1 || e === -1 || e <= s) throw new Error("No JSON object in model response");
-  return normalizeDraft(JSON.parse(clean.slice(s, e + 1)), filename.replace(/\.pdf$/i, ""));
+  const raw = await extractDraft(await pdfToText(new Uint8Array(pdfBuffer)));
+  return normalizeDraft(raw, filename.replace(/\.pdf$/i, ""));
 }
 
 router.post("/", upload.single("file"), async (req: AuthRequest, res: Response) => {
